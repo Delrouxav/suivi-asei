@@ -141,11 +141,14 @@ window.__xlsxReady = new Promise((resolve, reject) => {
 <style>
 .sync-box{margin-top:15px;padding:14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc}.sync-title{font-weight:700;color:#1e293b}.sync-status{font-size:13px;margin-top:6px;color:#475569}.sync-actions{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.sync-actions button{flex:1;min-width:120px}.sync-ok{color:#15803d}.sync-warn{color:#b45309}.sync-err{color:#b91c1c}.sync-user{font-size:13px;margin-top:6px;color:#334155;word-break:break-all}
 </style>
+<style id="v2-style">
+body{background:#edf2f7;padding:12px;padding-top:max(12px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));color:#203247}.card{max-width:1100px;padding:20px;box-shadow:0 3px 18px #20324712}.card>h2{font-size:clamp(20px,4vw,30px);margin:0;color:#17476b}.version{text-align:center;color:#53677b;font-size:12px;margin:4px 0 16px}.row>div{min-width:0}input,select{border-radius:9px}button{border-radius:9px}.combobox-dropdown{max-height:250px}.combobox-dropdown div{min-height:44px}.combobox-arrow{padding:10px;right:0}.filters{background:#f1f5f9;border:1px solid #d5e0ea;border-radius:12px;padding:12px;margin:16px 0}.filters-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}.filters label{margin:0;font-size:13px}.filter-summary{margin:12px 0 0;font-weight:600}.table-wrap{overflow:auto;max-height:65vh}.table-wrap table{min-width:960px;margin-top:0}#tableauSaisies th{position:sticky;top:0;z-index:1;background:#dce7f0}#tableauSaisies td{padding:5px 7px}#tableauSaisies td:last-child{white-space:nowrap}#tableauSaisies button{width:36px;min-width:36px;min-height:40px;padding:4px;font-size:15px}.edit-box{max-height:85vh;overflow:auto}@media(max-width:600px){.card{padding:12px}.row{flex-wrap:wrap}.row>div{flex-basis:130px}}
+</style>
 </head>
 <body>
 
 <div class="card">
-    <h2>Suivi Proximité ASEI</h2>
+    <h2>Suivi Proximité ASEI</h2><div class="version">V2.0.1 TEST · Activités professionnelles</div>
 
     <!-- Synchronisation repliable sous le titre -->
     <button class="sync-status-toggle" id="syncStatusToggle" type="button" onclick="toggleSyncStatusPanel()">
@@ -312,6 +315,7 @@ window.__xlsxReady = new Promise((resolve, reject) => {
         </div>
     </div>
 
+    <section class="filters" aria-label="Filtres des saisies"><strong>Rechercher les activités</strong><div class="filters-grid"><label>Du<input id="filtreDu" type="date" oninput="rafraichirTableau()"></label><label>Au<input id="filtreAu" type="date" oninput="rafraichirTableau()"></label><label>Semaine ISO<input id="filtreSemaine" type="week" oninput="rafraichirTableau()"></label><label>Mois<input id="filtreMois" type="month" oninput="rafraichirTableau()"></label><label>Projet<select id="filtreProjet" onchange="rafraichirTableau()"></select></label><label>Groupe<select id="filtreGroupe" onchange="rafraichirTableau()"></select></label></div><label>Recherche libre<input id="filtreTexte" type="search" oninput="rafraichirTableau()" placeholder="Type, dossier, détails…"></label><button type="button" class="btn-clear" onclick="resetFiltresV2()">Réinitialiser les filtres</button><div class="filter-summary" id="filtreResume" aria-live="polite"></div><small>Filtres d’affichage uniquement. Les exports, mails et totaux généraux conservent leur fonctionnement initial.</small></section>
     <h3>Saisies enregistrées (<span id="count">0</span>)</h3>
     <div class="table-wrap">
     <table id="tableauSaisies">
@@ -1120,11 +1124,19 @@ window.__xlsxReady = new Promise((resolve, reject) => {
         conteneur.innerHTML = html;
     }
 
+        function resetFiltresV2(){['filtreDu','filtreAu','filtreSemaine','filtreMois','filtreProjet','filtreGroupe','filtreTexte'].forEach(id=>document.getElementById(id).value='');rafraichirTableau();}
+    function filtreV2(d){const v=id=>document.getElementById(id).value;const date=String(d.Date||'');const w=v('filtreSemaine');let iso='';if(/^\d{4}-\d{2}-\d{2}$/.test(date)){const dt=new Date(date+'T12:00:00Z');dt.setUTCDate(dt.getUTCDate()+4-(dt.getUTCDay()||7));iso=dt.getUTCFullYear()+'-W'+String(getIsoWeek(date)).padStart(2,'0');}return (!v('filtreDu')||date>=v('filtreDu'))&&(!v('filtreAu')||date<=v('filtreAu'))&&(!w||iso===w)&&(!v('filtreMois')||date.startsWith(v('filtreMois')))&&(!v('filtreProjet')||d.IDPROJET===v('filtreProjet'))&&(!v('filtreGroupe')||d.Groupe===v('filtreGroupe'))&&(!v('filtreTexte')||[d.IDPROJET,d.Groupe,d.Type,d.Dossier,d['Détails']].join(' ').toLocaleLowerCase('fr').includes(v('filtreTexte').toLocaleLowerCase('fr')));}
+    function optionsFiltresV2(){[['filtreProjet','IDPROJET'],['filtreGroupe','Groupe']].forEach(([id,k])=>{const el=document.getElementById(id),old=el.value;const values=[...new Set(donnees.map(d=>d[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'fr'));el.replaceChildren(new Option('Tous',''),...values.map(v=>new Option(v,v)));if(old&&!values.includes(old))el.add(new Option(old,old));el.value=old;});}
+
     function rafraichirTableau() {
+        optionsFiltresV2();
+        let visibleCount=0, visibleMinutes=0;
         document.getElementById('count').innerText = donnees.length;
         const tbody = document.querySelector('#tableauSaisies tbody');
         tbody.innerHTML = '';
         donnees.forEach((d, index) => {
+            if(!filtreV2(d)) return;
+            visibleCount++; visibleMinutes+=timeToMinutes(d['Temps Reel']);
             const couleurDate = couleurPastelPourDate(d.Date, index);
             const couleurProjet = couleurPourIdProjet(d.IDPROJET);
             const tr = `<tr>
@@ -1141,6 +1153,7 @@ window.__xlsxReady = new Promise((resolve, reject) => {
             </tr>`;
             tbody.innerHTML += tr;
         });
+        document.getElementById("filtreResume").textContent=visibleCount+" / "+donnees.length+" activités · Total filtré : "+Math.floor(visibleMinutes/60)+" h "+String(visibleMinutes%60).padStart(2,"0")+" min";
         afficherTotauxHeuresParGroupe();
     }
 
@@ -1344,10 +1357,19 @@ window.__xlsxReady = new Promise((resolve, reject) => {
         return value;
     }
 
+    function ouvrirMailOutlook(destinataire, objet, corps) {
+        if (window.Android && typeof Android.mailWithExcel === 'function') {
+            Android.mailWithExcel(JSON.stringify(donnees), destinataire, objet, corps);
+            return;
+        }
+        if (!exporterExcel()) return;
+        const url = 'https://outlook.office.com/mail/deeplink/compose?to='+encodeURIComponent(destinataire)+'&subject='+encodeURIComponent(objet)+'&body='+encodeURIComponent(corps);
+        const tab = window.open(url, '_blank');
+        if (!tab) window.location.href = url;
+    }
+
     function envoyerMailJour() {
         if (donnees.length === 0) return alert("Aucune donnée saisie !");
-        exporterExcel();
-
         const dateVal = document.getElementById('dateInput').value;
         const dateFormatted = dateVal ? `${dateVal.split('-')[2]}/${dateVal.split('-')[1]}/${dateVal.split('-')[0]}` : formatDateFR(new Date());
 
@@ -1355,15 +1377,11 @@ window.__xlsxReady = new Promise((resolve, reject) => {
         const objet = `Fichier suivi du jour ${dateFormatted}`;
         const corps = `Bonjour, voici le fichier de suivi à contrôler\nCordialement,`;
 
-        setTimeout(() => {
-            if (window.Android && Android.mail) Android.mail(destinataire, objet, corps); else window.location.href = `mailto:${destinataire}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
-        }, 1000);
+        ouvrirMailOutlook(destinataire, objet, corps);
     }
 
     function envoyerMailSemaine() {
         if (donnees.length === 0) return alert("Aucune donnée saisie !");
-        exporterExcel();
-
         const dateVal = document.getElementById('dateInput').value;
         const refDate = dateVal ? new Date(dateVal) : new Date();
         const numSemaine = getIsoWeek(refDate.toISOString().split('T')[0]);
@@ -1378,9 +1396,7 @@ window.__xlsxReady = new Promise((resolve, reject) => {
         const objet = `Fichier suivi de la semaine ${numSemaine} du ${formatDateFR(monday)} au ${formatDateFR(sunday)}`;
         const corps = `Bonjour, voici le fichier de suivi à contrôler\nCordialement,`;
 
-        setTimeout(() => {
-            if (window.Android && Android.mail) Android.mail(destinataire, objet, corps); else window.location.href = `mailto:${destinataire}?subject=${encodeURIComponent(objet)}&body=${encodeURIComponent(corps)}`;
-        }, 1000);
+        ouvrirMailOutlook(destinataire, objet, corps);
     }
 </script>
 
