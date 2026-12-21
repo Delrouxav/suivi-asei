@@ -1,0 +1,11 @@
+SUIVI PROXIMITÉ ASEI V2.7.0 TEST
+Base : V2.6.5 DÉFINITIVE ; nouvelle version TEST, mêmes données, même package Android, mêmes clés et même URL PWA.
+- Boutons compacts et groupés dans Sauvegardes et rappels, Notifications, Chronomètre, Congés et absences.
+- Recherche des activités repliable ; les filtres restent appliqués même section fermée et un résumé les signale.
+- Couleurs des titres de sections modifiables dans « Couleurs des sections », avec réinitialisation. Réglages par appareil.
+- Congés : solde positif pour un motif dont les droits sont renseignés, lorsque la date de fin de la période paramétrée est à 45 jours maximum, jusqu'au dernier jour inclus. Les périodes janvier-décembre se terminent le 31/12 ; juin-mai le 31/05. Aucun calcul de droits modifié. Une alerte rouge apparaît en tête et sur le motif de la période affichée ; une notification locale par motif et date de fin, pas de mail. Vérification au démarrage, après modification et toutes les 30 secondes, application ouverte ; pas de notification push lorsque fermée. Solde nul / négatif, droit non renseigné et REC/MAL exclus. La notification est historique ; l'alerte rouge disparaît si le solde est épuisé.
+Aucun SQL à installer. Aucune modification du schéma Supabase.
+Avant installation, sauvegarder les données, sources et paramètres V2.6.5. PWA : sur le dépôt existant suivi-asei, remplacer les fichiers à la racine par ceux de cette archive ; conserver URL et identité, ne pas effacer les données du navigateur. Android : ouvrir le dossier Android dans Android Studio et compiler l'APK avec la même signature pour effectuer la mise à jour sans désinstallation.
+Contrôles ici : structure des deux HTML, syntaxe JavaScript et 11 vérifications de soldes/périodes/limites du rappel sur les deux sources. Test réel Android/Chrome/Vivaldi et synchronisation à confirmer.
+CHECKLIST : (1) données et paramètres préservés (2) sauvegardes boutons compacts (3) notifications boutons et compteur (4) chrono commandes (5) congés commandes (6) recherche ouvrir/replier et filtres actifs (7) modifier/rétablir couleurs et tester redémarrage (8) droits positifs fin de période à J-45 en rouge + notification, zéro non signalé (9) pas de doublon après fermeture/réouverture (10) retester saisies/export/sauvegarde/synchronisation.
+Ne pas valider DEFINITIVE avant vos essais.
